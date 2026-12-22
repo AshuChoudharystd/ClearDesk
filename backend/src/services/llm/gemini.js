@@ -79,10 +79,14 @@ export async function extractFromPdf(buffer, schema) {
   }
 
   if (isRateLimitError(lastError)) {
-    throw new Error("Gemini free-tier limit was reached. Wait and try again later.");
+    const error = new Error("Gemini free-tier limit was reached. Wait and try again later.");
+    error.statusCode = 429;
+    throw error;
   }
 
-  throw new Error(`Invoice extraction failed after one retry: ${lastError?.message ?? "Unknown error"}`);
+  const error = new Error(`Invoice extraction failed after one retry: ${lastError?.message ?? "Unknown error"}`);
+  error.statusCode = 422;
+  throw error;
 }
 
 export async function chatWithTools() {

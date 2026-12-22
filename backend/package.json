@@ -15,6 +15,7 @@
     "@google/genai": "^1.0.0",
     "express": "^5.1.0",
     "mongoose": "^8.0.0",
+    "multer": "^2.0.0",
     "zod": "^4.0.0"
   }
 }
