@@ -89,6 +89,46 @@ export async function extractFromPdf(buffer, schema) {
   throw error;
 }
 
-export async function chatWithTools() {
-  throw new Error("Chat tools are implemented in Step 6.");
+export async function chatWithTools(messages, tools) {
+  const client = createClient();
+  let lastError;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    try {
+      const response = await client.models.generateContent({
+        model: process.env.LLM_MODEL,
+        contents: messages,
+        config: {
+          tools: [{ functionDeclarations: tools }]
+        }
+      });
+
+      return {
+        text: response.text ?? "",
+        functionCalls: response.functionCalls ?? [],
+        modelContent: response.candidates?.[0]?.content
+      };
+    } catch (error) {
+      lastError = error;
+
+      if (attempt < MAX_ATTEMPTS) {
+        if (isRateLimitError(error)) {
+          console.warn("Gemini rate limit reached. Waiting once before retrying...");
+        } else {
+          console.warn("Gemini chat request failed. Retrying once...");
+        }
+        await sleep(RETRY_DELAY_MS);
+      }
+    }
+  }
+
+  if (isRateLimitError(lastError)) {
+    const error = new Error("Gemini free-tier limit was reached. Wait and try again later.");
+    error.statusCode = 429;
+    throw error;
+  }
+
+  const error = new Error(`Invoice chat failed after one retry: ${lastError?.message ?? "Unknown error"}`);
+  error.statusCode = 422;
+  throw error;
 }

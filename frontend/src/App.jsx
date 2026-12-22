@@ -211,6 +211,74 @@ export default function App() {
           </table>
         </div>
       </section>
+
+      <ChatPanel />
     </main>
+  );
+}
+
+function ChatPanel() {
+  const [question, setQuestion] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [isAsking, setIsAsking] = useState(false);
+  const [error, setError] = useState("");
+
+  async function askQuestion(event) {
+    event.preventDefault();
+    const trimmedQuestion = question.trim();
+    if (!trimmedQuestion) return;
+
+    setIsAsking(true);
+    setError("");
+    setMessages((current) => [...current, { id: `${Date.now()}-user`, role: "user", text: trimmedQuestion }]);
+    setQuestion("");
+
+    try {
+      const data = await apiRequest("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: trimmedQuestion })
+      });
+      setMessages((current) => [...current, { id: `${Date.now()}-assistant`, role: "assistant", text: data.answer }]);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setIsAsking(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="chat-heading" className="mt-8 rounded-xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
+      <h2 id="chat-heading" className="text-xl font-semibold">Ask about invoices</h2>
+      <p className="mt-1 text-sm text-slate-600">The assistant can only read saved invoices; it cannot change them.</p>
+
+      <div aria-live="polite" className="mt-5 space-y-3">
+        {messages.length === 0 && <p className="text-sm text-slate-500">Try: “Which invoices need review?”</p>}
+        {messages.map((message) => (
+          <article key={message.id} className={`rounded-lg p-3 text-sm ${message.role === "user" ? "ml-8 bg-blue-50 text-blue-950" : "mr-8 bg-slate-100 text-slate-800"}`}>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{message.role === "user" ? "You" : "ClearDesk"}</p>
+            <p className="whitespace-pre-wrap">{message.text}</p>
+          </article>
+        ))}
+      </div>
+
+      {error && <p role="alert" className="mt-4 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+
+      <form onSubmit={askQuestion} className="mt-5 flex flex-col gap-3 sm:flex-row">
+        <label className="sr-only" htmlFor="chat-question">Invoice question</label>
+        <input
+          id="chat-question"
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+          placeholder="Which invoices need review?"
+          maxLength="2000"
+          disabled={isAsking}
+          className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2"
+        />
+        <button type="submit" disabled={isAsking || !question.trim()} className="rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+          {isAsking ? "Asking…" : "Ask"}
+        </button>
+      </form>
+    </section>
   );
 }

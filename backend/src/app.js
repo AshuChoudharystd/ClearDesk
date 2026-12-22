@@ -1,4 +1,5 @@
 import express from "express";
+import { chatRouter } from "./routes/chat.js";
 import { invoicesRouter } from "./routes/invoices.js";
 
 export const app = express();
@@ -10,6 +11,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/invoices", invoicesRouter);
+app.use("/api/chat", chatRouter);
 
 app.use((error, req, res, next) => {
   if (error.code === "LIMIT_FILE_SIZE") {
