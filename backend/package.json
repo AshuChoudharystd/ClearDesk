@@ -7,10 +7,14 @@
     "dev": "node --env-file=.env --watch src/server.js",
     "start": "node --env-file=.env src/server.js",
     "seed": "node --env-file=.env src/seed.js",
+    "samples": "node scripts/createSampleInvoices.js",
+    "extract": "node --env-file=.env src/testExtraction.js",
     "test": "node --test"
   },
   "dependencies": {
+    "@google/genai": "^1.0.0",
     "express": "^5.1.0",
-    "mongoose": "^8.0.0"
+    "mongoose": "^8.0.0",
+    "zod": "^4.0.0"
   }
 }
